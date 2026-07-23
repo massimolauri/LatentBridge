@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  latent-bridge:
+    build: .
+    container_name: latent-bridge
+    
+    # Abilita il passthrough della GPU al container (Richiede NVIDIA Container Toolkit)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+              
+    # Monta la cartella locale nel container
+    # Utile per sviluppare senza dover ricreare l'immagine ogni volta che modifichi un file Python
+    volumes:
+      - .:/app
+      
+    # Espone la porta nel caso tu voglia avviare un tuo server API custom in futuro
+    ports:
+      - "8000:8000"
+      
+    # Questo comando sovrascrive il CMD del Dockerfile
+    # Puoi cambiarlo con "python3 src/train.py" o col tuo "custom_server.py"
+    command: ["python3", "src/latent_api_server.py"]

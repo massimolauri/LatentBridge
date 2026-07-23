@@ -97,6 +97,38 @@ cd src
 python hello_world.py
 ```
 
+### Running the API Server via Docker
+
+> [!WARNING]
+> **Hardware Requirements:** The API server runs two instances of the 4B model simultaneously in **bfloat16 (FP16)**: one instance in standard HuggingFace for Agent B's intuition, and one instance in vLLM for Agent A's generation. Therefore, it requires approximately **20-24 GB of VRAM** (e.g., an RTX 3090, 4090, or A10G).
+
+You can run the LatentBridge API server instantly using the pre-built Docker image from Docker Hub. It exposes port `8000`.
+
+**Run the pre-built container** (requires NVIDIA Container Toolkit for `--gpus all`):
+```bash
+docker run -it --rm --gpus all -p 8000:8000 --name latent-server massimolauri/latentbridge:qwen3.5-4b
+```
+
+*(Alternatively, you can build it locally using `docker build -t massimolauri/latentbridge:qwen3.5-4b .`)*
+
+Once running, the API will be available at `http://localhost:8000/v1/chat/completions`.
+
+#### Using the Multi-Agent Prompt
+
+The server acts like a standard OpenAI endpoint, but with a custom `agent_b_prompt` parameter. This allows you to give the complex reasoning context to **Agent B** (the latent intuition) and only the final question to **Agent A** (the generator).
+
+**Example via `curl`:**
+```bash
+curl -X POST http://localhost:8000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "Qwen/Qwen3.5-4B",
+    "messages": [{"role": "user", "content": "Solve the problem and give only the final answer."}],
+    "agent_b_prompt": "Think step-by-step. 2+2 is 4, then multiply by 3 to get 12.",
+    "temperature": 0.7
+  }'
+```
+
 ### Training the Bridge
 If you want to train your own `LatentBridge` (or fine-tune it), the repository includes the complete training pipeline. The training script uses **Teacher Forcing** and freezes the base model, optimizing only the bridge's projections ($W_{ab}$ and gates). This makes training extremely lightweight.
 
